@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="コンディション">
+<meta name="theme-color" content="#ffffff">
+<title>コンディショニング</title>
+<style>
+:root {
+  --bg: #f5f5f0;
+  --surface: #ffffff;
+  --border: #e8e7e2;
+  --border-strong: #d0cfc9;
+  --text: #1a1a18;
+  --text-sub: #6b6b67;
+  --text-muted: #9e9e9a;
+  --accent: #1a6ef5;
+  --accent-bg: #eef3fe;
+  --accent-text: #1455cc;
+  --amber: #d97706;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', sans-serif;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 430px;
+  margin: 0 auto;
+}
+
+/* Header */
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: calc(var(--safe-top) + 14px) 16px 12px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.app-name {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.ring-badge {
+  font-size: 12px;
+  color: var(--text-sub);
+  background: var(--bg);
+  border-radius: 20px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+}
+.date-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.date-btn {
+  width: 34px; height: 34px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.date-btn:active { opacity: 0.6; }
+.date-label {
+  flex: 1;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Summary */
+.summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--bg);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+.s-card {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 10px 8px;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+.s-val { font-size: 19px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+.s-lbl { font-size: 10px; color: var(--text-muted); letter-spacing: 0.03em; }
+
+/* Body */
+.body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 16px 16px;
+}
+.section { margin-top: 20px; }
+.section-label {
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+  margin-bottom: 8px;
+  padding: 0 4px;
+}
+.card {
+  background: var(--surface);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+/* Sleep */
+.sleep-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--border);
+}
+.time-block { padding: 10px 14px 0; }
+.time-block:first-child { border-right: 1px solid var(--border); }
+.time-lbl { font-size: 15px; font-weight: 400; color: var(--text); margin-bottom: 4px; }
+
+/* Drum roll picker */
+.drum-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 120px;
+  position: relative;
+  overflow: hidden;
+}
+.drum-wrap::before,
+.drum-wrap::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 36px;
+  z-index: 2;
+  pointer-events: none;
+}
+.drum-wrap::before {
+  top: 0;
+  background: linear-gradient(to bottom, var(--surface), transparent);
+}
+.drum-wrap::after {
+  bottom: 0;
+  background: linear-gradient(to top, var(--surface), transparent);
+}
+.drum-col {
+  flex: 1;
+  height: 100%;
+  overflow-y: scroll;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+.drum-col::-webkit-scrollbar { display: none; }
+.drum-item {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-muted);
+  scroll-snap-align: center;
+  cursor: pointer;
+  transition: color 0.15s, font-size 0.15s;
+  user-select: none;
+}
+.drum-item.selected {
+  color: var(--text);
+  font-size: 26px;
+}
+.drum-spacer { height: 40px; flex-shrink: 0; }
+.drum-colon {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+  padding: 0 2px;
+  flex-shrink: 0;
+  margin-top: -4px;
+}
+.sleep-quality {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quality-lbl { font-size: 13px; color: var(--text-sub); flex-shrink: 0; }
+.stars { display: flex; gap: 4px; flex: 1; }
+.star {
+  font-size: 26px;
+  color: var(--border-strong);
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.1s;
+  line-height: 1;
+}
+.star.on { color: var(--amber); }
+
+/* Cardio sub-options */
+.cardio-sub {
+  display: none;
+  flex-direction: column;
+  border-bottom: 1px solid var(--border);
+}
+.cardio-sub.open { display: flex; }
+.cardio-options-row {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px 8px;
+}
+.cardio-option {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-sub);
+  background: var(--bg);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 8px 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+.cardio-option:active { opacity: 0.7; }
+.cardio-option.sel {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.cardio-mins-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 12px;
+}
+.cardio-mins-lbl {
+  font-size: 14px;
+  color: var(--text-sub);
+  flex: 1;
+}
+.cardio-mins-input {
+  width: 64px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 4px 8px;
+  text-align: right;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.cardio-mins-input:focus { border-color: var(--accent); }
+.cardio-mins-unit {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* Memo */
+.memo-area {
+  width: 100%;
+  min-height: 96px;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  line-height: 1.6;
+}
+.memo-area::placeholder { color: var(--text-muted); }
+.meals-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.meals-label { font-size: 15px; color: var(--text); flex: 1; }
+.counter-btn {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 20px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.counter-btn:active { opacity: 0.6; }
+.counter-num {
+  font-size: 18px;
+  font-weight: 700;
+  min-width: 28px;
+  text-align: center;
+}
+
+/* Timing sections */
+.timing-section { border-top: 1px solid var(--border); }
+.timing-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding: 8px 14px 2px;
+}
+.timing-list:empty { display: none; }
+
+/* Sheet timing buttons */
+.sheet-timing-wrap {
+  display: flex;
+  gap: 6px;
+  padding: 0 16px 14px;
+}
+.sheet-timing-btn {
+  flex: 1;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text-sub);
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+.sheet-timing-btn.sel {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Check rows */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.1s;
+}
+.check-row:last-child { border-bottom: none; }
+.check-row:active { background: var(--bg); }
+.circle {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.circle.done { background: var(--accent); border-color: var(--accent); }
+.circle svg { display: none; width: 14px; height: 14px; }
+.circle.done svg { display: block; }
+.row-main { font-size: 15px; color: var(--text); }
+.check-row.done .row-main {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--border-strong);
+}
+
+/* Weekly summary */
+.weekly-wrap {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px 16px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+.weekly-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  text-align: center;
+}
+.clover-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.clover-svg-wrap {
+  width: 220px;
+  height: 200px;
+}
+#clover-svg {
+  width: 100%;
+  height: 100%;
+}
+.clover-labels {
+  display: flex;
+  width: 160px;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0 4px;
+}
+.clover-label-center {
+  text-align: center;
+}
+.clover-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.clover-info.left  { align-items: flex-start; }
+.clover-info.right { align-items: flex-end; }
+.clover-info.center { align-items: center; }
+.clover-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+.clover-pct {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* Add row */
+.add-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  user-select: none;
+}
+.add-row:active { background: var(--bg); }
+.add-icon {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: 2px dashed var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 16px;
+  color: var(--text-muted);
+  line-height: 1;
+}
+.add-label { font-size: 14px; color: var(--text-muted); }
+
+/* Good job pop */
+@keyframes goodjob-fly {
+  0%   { opacity: 1; transform: translate(-50%, 0) scale(0.7); }
+  40%  { opacity: 1; transform: translate(-50%, -28px) scale(1.15); }
+  100% { opacity: 0; transform: translate(-50%, -56px) scale(1); }
+}
+.goodjob-pop {
+  position: fixed;
+  pointer-events: none;
+  z-index: 300;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 20px;
+  padding: 5px 14px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  animation: goodjob-fly 0.85s ease-out forwards;
+  color: var(--accent);
+}
+
+/* Toast */
+#toast {
+  position: fixed;
+  bottom: calc(80px + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: rgba(26,26,24,0.88);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px 22px;
+  border-radius: 24px;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 100;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Action sheet */
+.sheet-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 200;
+}
+.sheet-overlay.open { display: block; }
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  background: var(--surface);
+  border-radius: 18px 18px 0 0;
+  padding: 0 0 calc(16px + var(--safe-bottom));
+  z-index: 201;
+}
+.sheet-handle {
+  width: 36px; height: 4px;
+  background: var(--border-strong);
+  border-radius: 2px;
+  margin: 10px auto 16px;
+}
+.sheet-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+  margin-bottom: 8px;
+}
+.sheet-input {
+  width: calc(100% - 32px);
+  margin: 0 16px 16px;
+  padding: 12px 14px;
+  font-size: 16px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  outline: none;
+  display: block;
+}
+.sheet-input:focus { border-color: var(--accent); }
+.sheet-btn {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 0 16px 8px;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  font-family: inherit;
+}
+.sheet-btn.primary { background: var(--accent); color: #fff; }
+.sheet-btn.primary:active { opacity: 0.82; }
+.sheet-btn.danger  { background: var(--bg); color: #dc2626; border: 1px solid var(--border); }
+.sheet-btn.cancel  { background: var(--bg); color: var(--text-sub); border: 1px solid var(--border); margin-bottom: 0; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="header">
+    <div class="header-top">
+      <span class="app-name">Check List</span>
+      <span class="ring-badge" id="ring-badge">0 / 9</span>
+    </div>
+    <div class="date-nav">
+      <button class="date-btn" onclick="shiftDay(-1)">‹</button>
+      <div class="date-label" id="date-label"></div>
+      <button class="date-btn" onclick="shiftDay(1)">›</button>
+    </div>
+  </div>
+
+  <div class="summary-strip">
+    <div class="s-card">
+      <div class="s-val" id="sum-sleep">—</div>
+      <div class="s-lbl">睡眠時間</div>
+    </div>
+    <div class="s-card">
+      <div class="s-val" id="sum-meals">—</div>
+      <div class="s-lbl">食事回数</div>
+    </div>
+    <div class="s-card">
+      <div class="s-val" id="sum-quality">—</div>
+      <div class="s-lbl">熟睡度</div>
+    </div>
+  </div>
+
+  <!-- 週間概要 -->
+  <div class="weekly-wrap">
+    <div class="weekly-title">過去7日間の平均</div>
+    <div class="clover-grid">
+      <div class="clover-svg-wrap">
+        <svg id="clover-svg" viewBox="0 0 220 200" xmlns="http://www.w3.org/2000/svg">
+          <!-- 背景円 -->
+          <circle cx="80"  cy="72"  r="50" fill="#e0deda" opacity="0.5"/>
+          <circle cx="140" cy="72"  r="50" fill="#e0deda" opacity="0.5"/>
+          <circle cx="110" cy="118" r="50" fill="#e0deda" opacity="0.5"/>
+          <!-- カラー円 -->
+          <circle id="svg-sleep" cx="80"  cy="72"  r="0" fill="#7c6fcd" opacity="0.9"/>
+          <circle id="svg-suppl" cx="140" cy="72"  r="0" fill="#4d8eff" opacity="0.9"/>
+          <circle id="svg-exer"  cx="110" cy="118" r="0" fill="#e05a7a" opacity="0.9"/>
+          <!-- 睡眠ラベル（左上） -->
+          <text x="8" y="30" font-size="11" font-weight="600" fill="#6b6b67" text-anchor="start">睡眠</text>
+          <text id="pct-sleep" x="8" y="46" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="start">—</text>
+          <!-- サプリラベル（右上） -->
+          <text x="212" y="30" font-size="11" font-weight="600" fill="#6b6b67" text-anchor="end">サプリ</text>
+          <text id="pct-suppl" x="212" y="46" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="end">—</text>
+          <!-- 運動ラベル（下中央） -->
+          <text x="110" y="182" font-size="11" font-weight="600" fill="#6b6b67" text-anchor="middle">運動</text>
+          <text id="pct-exer" x="110" y="197" font-size="14" font-weight="700" fill="#1a1a18" text-anchor="middle">—</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <div class="section">
+      <div class="section-label">睡眠</div>
+      <div class="card">
+        <div class="sleep-grid">
+          <div class="time-block">
+            <div class="time-lbl">就寝</div>
+            <div class="drum-wrap">
+              <div class="drum-col" id="bed-h-drum"></div>
+              <div class="drum-colon">:</div>
+              <div class="drum-col" id="bed-m-drum"></div>
+            </div>
+          </div>
+          <div class="time-block">
+            <div class="time-lbl">起床</div>
+            <div class="drum-wrap">
+              <div class="drum-col" id="wake-h-drum"></div>
+              <div class="drum-colon">:</div>
+              <div class="drum-col" id="wake-m-drum"></div>
+            </div>
+          </div>
+        </div>
+        <div class="sleep-quality">
+          <span class="quality-lbl">熟睡度</span>
+          <div class="stars" id="stars">
+            <span class="star" data-v="1" onclick="setStar(1)">★</span>
+            <span class="star" data-v="2" onclick="setStar(2)">★</span>
+            <span class="star" data-v="3" onclick="setStar(3)">★</span>
+            <span class="star" data-v="4" onclick="setStar(4)">★</span>
+            <span class="star" data-v="5" onclick="setStar(5)">★</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">栄養</div>
+      <div class="card">
+        <div class="meals-row">
+          <span class="meals-label">食事回数</span>
+          <button class="counter-btn" onclick="changeMeals(-1)">−</button>
+          <div class="counter-num" id="meals-num">3</div>
+          <button class="counter-btn" onclick="changeMeals(1)">＋</button>
+        </div>
+        <div class="timing-section" id="timing-morning">
+          <div class="timing-label">起床時・空腹時</div>
+          <div class="timing-list" id="list-morning"></div>
+        </div>
+        <div class="timing-section" id="timing-meal">
+          <div class="timing-label">食中／食後</div>
+          <div class="timing-list" id="list-meal"></div>
+        </div>
+        <div class="timing-section" id="timing-anytime">
+          <div class="timing-label">いつでも</div>
+          <div class="timing-list" id="list-anytime"></div>
+        </div>
+        <div class="add-row" onclick="openAdd()">
+          <div class="add-icon">＋</div>
+          <span class="add-label">サプリを追加</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">運動</div>
+      <div class="card">
+        <div class="check-row" onclick="tapEx('cardio')" id="row-cardio">
+          <div class="circle" id="cb-cardio">
+            <svg viewBox="0 0 14 14" fill="none"><polyline points="2,7 5.5,11 12,3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="row-main">カーディオ（有酸素）</div>
+        </div>
+        <div class="cardio-sub" id="cardio-sub">
+          <div class="cardio-options-row">
+            <div class="cardio-option" onclick="setCardio('walk')"  id="cardio-walk">🚶 歩き</div>
+            <div class="cardio-option" onclick="setCardio('run')"   id="cardio-run">🏃 走り</div>
+            <div class="cardio-option" onclick="setCardio('other')" id="cardio-other">✦ その他</div>
+          </div>
+          <div class="cardio-mins-row">
+            <span class="cardio-mins-lbl">実施時間</span>
+            <input class="cardio-mins-input" id="cardio-mins" type="number" min="0" max="300" placeholder="—" oninput="onCardioMins()">
+            <span class="cardio-mins-unit">分</span>
+          </div>
+        </div>
+        <div class="check-row" onclick="tapEx('strength')" id="row-strength">
+          <div class="circle" id="cb-strength">
+            <svg viewBox="0 0 14 14" fill="none"><polyline points="2,7 5.5,11 12,3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="row-main">筋トレ</div>
+        </div>
+        <div class="check-row" onclick="tapEx('stretch')" id="row-stretch">
+          <div class="circle" id="cb-stretch">
+            <svg viewBox="0 0 14 14" fill="none"><polyline points="2,7 5.5,11 12,3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="row-main">ストレッチ</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">メモ</div>
+      <div class="card">
+        <textarea id="memo" class="memo-area" placeholder="気になること、体の調子など..." oninput="onMemo()"></textarea>
+      </div>
+    </div>
+
+  </div>
+
+
+</div>
+
+<!-- Action Sheet -->
+<div class="sheet-overlay" id="overlay" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet" style="display:none">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title" id="sheet-title"></div>
+  <input class="sheet-input" id="sheet-input" type="text" placeholder="サプリ名">
+  <div class="sheet-timing-wrap">
+    <div class="sheet-timing-btn" data-t="morning" onclick="selectTiming('morning')">起床時・空腹時</div>
+    <div class="sheet-timing-btn" data-t="meal"    onclick="selectTiming('meal')">食中／食後</div>
+    <div class="sheet-timing-btn" data-t="anytime" onclick="selectTiming('anytime')">いつでも</div>
+  </div>
+  <button class="sheet-btn primary" id="btn-save" onclick="sheetSave()"></button>
+  <button class="sheet-btn danger"  id="btn-delete" onclick="sheetDelete()">削除</button>
+  <button class="sheet-btn cancel"  onclick="closeSheet()">キャンセル</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const EXERCISES = ['cardio','strength','stretch'];
+
+// ─── Drum roll picker ───
+const DRUM_MINS = ['00','15','30','45'];
+
+// 時間リスト生成（startHから24時間分）
+function makeHours(startH) {
+  const arr = [];
+  for (let i = 0; i < 24; i++) arr.push(String((startH + i) % 24).padStart(2,'0'));
+  return arr;
+}
+
+const DRUM_CFG = {
+  'bed-h':  { items: makeHours(21) },
+  'bed-m':  { items: DRUM_MINS },
+  'wake-h': { items: makeHours(4) },
+  'wake-m': { items: DRUM_MINS },
+};
+
+// ドラムの現在値を返す
+function drumGetVal(id) {
+  const el = document.getElementById(id + '-drum');
+  return el ? el.dataset.val || '' : '';
+}
+
+// ドラムをある値にスクロールする
+function drumSetVal(id, val) {
+  const cfg = DRUM_CFG[id];
+  if (!cfg) return;
+  const idx = cfg.items.indexOf(val);
+  if (idx < 0) return;
+  const el = document.getElementById(id + '-drum');
+  if (!el) return;
+  el.dataset.val = val;
+  el.scrollTop = (idx + 1) * 40; // +1 for top spacer
+  updateDrumHighlight(el, val);
+}
+
+function updateDrumHighlight(col, val) {
+  col.querySelectorAll('.drum-item').forEach(item => {
+    item.classList.toggle('selected', item.dataset.val === val);
+  });
+}
+
+function buildDrum(id) {
+  const cfg = DRUM_CFG[id];
+  const col = document.getElementById(id + '-drum');
+  col.innerHTML = '';
+
+  // top spacer (×2 for centering in 120px/40px=3 visible)
+  const topSp = document.createElement('div');
+  topSp.className = 'drum-spacer';
+  col.appendChild(topSp);
+
+  cfg.items.forEach(v => {
+    const item = document.createElement('div');
+    item.className = 'drum-item';
+    item.dataset.val = v;
+    item.textContent = v;
+    item.addEventListener('click', () => {
+      drumSetVal(id, v);
+      recalc();
+    });
+    col.appendChild(item);
+  });
+
+  // bottom spacer
+  const botSp = document.createElement('div');
+  botSp.className = 'drum-spacer';
+  col.appendChild(botSp);
+
+  // scroll → snap → update
+  let scrollTimer;
+  col.addEventListener('scroll', () => {
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      const idx = Math.round(col.scrollTop / 40) - 1;
+      const clamped = Math.max(0, Math.min(cfg.items.length - 1, idx));
+      const val = cfg.items[clamped];
+      col.dataset.val = val;
+      col.scrollTop = (clamped + 1) * 40;
+      updateDrumHighlight(col, val);
+      showGoodJob(col);
+      recalc();
+    }, 80);
+  }, { passive: true });
+
+  // 初期位置（先頭値）
+  col.dataset.val = cfg.items[0];
+  col.scrollTop = 40;
+  updateDrumHighlight(col, cfg.items[0]);
+}
+
+function buildTimeOptions() {
+  Object.keys(DRUM_CFG).forEach(id => buildDrum(id));
+}
+
+function setTimeSelects(prefix, val) {
+  if (!val) return;
+  const [hh, mm] = val.split(':');
+  const roundedMm = String(Math.round(+mm / 15) * 15 % 60).padStart(2,'0');
+  drumSetVal(prefix + '-h', hh);
+  drumSetVal(prefix + '-m', roundedMm);
+}
+
+function getTimeValue(prefix) {
+  const h = drumGetVal(prefix + '-h');
+  const m = drumGetVal(prefix + '-m');
+  if (!h || !m) return '';
+  return h + ':' + m;
+}
+const DEFAULT_SUPPLS = [
+  {id:'s1', name:'ビタミンC',       timing:'morning'},
+  {id:'s2', name:'鉄',              timing:'morning'},
+  {id:'s6', name:'EAA（必須アミノ酸）', timing:'morning'},
+  {id:'s4', name:'オリゴ糖パウダー', timing:'anytime'},
+  {id:'s5', name:'L-グルタミン',    timing:'anytime'},
+  {id:'s3', name:'乳酸菌',          timing:'anytime'},
+];
+
+function loadSuppls() {
+  try {
+    const r = localStorage.getItem('suppls');
+    return r ? JSON.parse(r) : JSON.parse(JSON.stringify(DEFAULT_SUPPLS));
+  } catch(e) { return JSON.parse(JSON.stringify(DEFAULT_SUPPLS)); }
+}
+function saveSuppls() { localStorage.setItem('suppls', JSON.stringify(suppls)); }
+
+let suppls = loadSuppls();
+let cur = new Date(); cur.setHours(0,0,0,0);
+let state = fresh();
+
+function fresh() { return {bed:'', wake:'', star:0, meals:3, checks:{}, cardioType:'', cardioMins:'', memo:''}; }
+function dkey(d) { return d.toISOString().slice(0,10); }
+function isToday(d) {
+  const t = new Date(); t.setHours(0,0,0,0);
+  return dkey(d) === dkey(t);
+}
+function formatDate(d) {
+  const W = ['日','月','火','水','木','金','土'];
+  const base = `${d.getMonth()+1}月${d.getDate()}日（${W[d.getDay()]}）`;
+  return isToday(d) ? base + '  Today' : base;
+}
+
+function shiftDay(n) {
+  cur.setDate(cur.getDate() + n);
+  document.getElementById('date-label').textContent = formatDate(cur);
+  load();
+}
+
+function setStar(v) {
+  state.star = v;
+  document.querySelectorAll('.star').forEach(s => s.classList.toggle('on', +s.dataset.v <= v));
+  showGoodJob(document.getElementById('stars'));
+  recalc();
+  autoSave();
+}
+
+function tapEx(id) {
+  state.checks[id] = !state.checks[id];
+  const rowEl = document.getElementById('row-'+id);
+  document.getElementById('cb-'+id).classList.toggle('done', !!state.checks[id]);
+  rowEl.classList.toggle('done', !!state.checks[id]);
+  if (state.checks[id]) showGoodJob(rowEl);
+  if (id === 'cardio') {
+    const sub = document.getElementById('cardio-sub');
+    if (state.checks[id]) {
+      sub.classList.add('open');
+    } else {
+      sub.classList.remove('open');
+      state.cardioType = '';
+      updateCardioUI();
+    }
+  }
+  recalc();
+  autoSave();
+}
+
+function setCardio(type) {
+  const prev = state.cardioType;
+  state.cardioType = (state.cardioType === type) ? '' : type;
+  updateCardioUI();
+  if (state.cardioType && state.cardioType !== prev) {
+    showGoodJob(document.getElementById('cardio-' + type));
+  }
+  autoSave();
+}
+
+function updateCardioUI() {
+  ['walk','run','other'].forEach(t => {
+    document.getElementById('cardio-'+t).classList.toggle('sel', state.cardioType === t);
+  });
+}
+
+function tapSuppl(id) {
+  state.checks[id] = !state.checks[id];
+  const cb  = document.getElementById('cb-'+id);
+  const row = document.getElementById('row-'+id);
+  if (cb)  cb.classList.toggle('done',  !!state.checks[id]);
+  if (row) row.classList.toggle('done', !!state.checks[id]);
+  if (state.checks[id]) showGoodJob(row);
+  recalc();
+  autoSave();
+}
+
+function changeMeals(n) {
+  state.meals = Math.max(0, Math.min(10, state.meals + n));
+  document.getElementById('meals-num').textContent = state.meals;
+  document.getElementById('sum-meals').textContent = state.meals;
+  if (n > 0) showGoodJob(document.getElementById('meals-num'));
+  autoSave();
+}
+
+function recalc() {
+  const b = getTimeValue('bed');
+  const w = getTimeValue('wake');
+  if (b && w) {
+    const [bh,bm] = b.split(':').map(Number);
+    const [wh,wm] = w.split(':').map(Number);
+    let mins = (wh*60+wm) - (bh*60+bm);
+    if (mins < 0) mins += 1440;
+    const h = Math.floor(mins/60), m = mins%60;
+    document.getElementById('sum-sleep').textContent = m ? h+'h'+m+'m' : h+'h';
+  } else {
+    document.getElementById('sum-sleep').textContent = '—';
+  }
+  const starsMap = ['','★','★★','★★★','★★★★','★★★★★'];
+  document.getElementById('sum-quality').textContent = state.star ? starsMap[state.star] : '—';
+  const total = EXERCISES.length + suppls.length;
+  const done  = [...EXERCISES, ...suppls.map(s=>s.id)].filter(k => state.checks[k]).length;
+  document.getElementById('ring-badge').textContent = done + ' / ' + total;
+  autoSave();
+}
+
+/* ── Supplement list render ── */
+const TIMINGS = [
+  { key:'morning', labelId:'list-morning' },
+  { key:'meal',    labelId:'list-meal'    },
+  { key:'anytime', labelId:'list-anytime' },
+];
+
+function makeSupplRow(s) {
+  const row = document.createElement('div');
+  row.className = 'check-row' + (state.checks[s.id] ? ' done' : '');
+  row.id = 'row-' + s.id;
+  let pressTimer;
+  const startPress = () => { pressTimer = setTimeout(() => openEdit(s.id), 600); };
+  const cancelPress = () => clearTimeout(pressTimer);
+  row.addEventListener('click', () => tapSuppl(s.id));
+  // タッチ
+  row.addEventListener('touchstart', startPress, {passive:true});
+  row.addEventListener('touchend',   cancelPress);
+  row.addEventListener('touchmove',  cancelPress);
+  // マウス
+  row.addEventListener('mousedown', startPress);
+  row.addEventListener('mouseup',   cancelPress);
+  row.addEventListener('mouseleave',cancelPress);
+  const chk = document.createElement('div');
+  chk.className = 'circle' + (state.checks[s.id] ? ' done' : '');
+  chk.id = 'cb-' + s.id;
+  chk.innerHTML = '<svg viewBox="0 0 14 14" fill="none"><polyline points="2,7 5.5,11 12,3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const txt = document.createElement('div');
+  txt.className = 'row-main';
+  txt.textContent = s.name;
+  row.appendChild(chk);
+  row.appendChild(txt);
+  return row;
+}
+
+function renderSuppls() {
+  TIMINGS.forEach(t => {
+    const listEl = document.getElementById(t.labelId);
+    listEl.innerHTML = '';
+    suppls.filter(s => (s.timing || 'anytime') === t.key).forEach(s => {
+      listEl.appendChild(makeSupplRow(s));
+    });
+    // セクション全体を空なら非表示
+    const section = listEl.closest('.timing-section');
+    if (section) section.style.display = listEl.children.length === 0 ? 'none' : '';
+  });
+  recalc();
+}
+
+/* ── Action sheet ── */
+let sheetMode = null, editId = null, selectedTiming = 'morning';
+
+function selectTiming(t) {
+  selectedTiming = t;
+  document.querySelectorAll('.sheet-timing-btn').forEach(btn => {
+    btn.classList.toggle('sel', btn.dataset.t === t);
+  });
+}
+
+function openEdit(id) {
+  const s = suppls.find(x => x.id === id);
+  if (!s) return;
+  sheetMode = 'edit'; editId = id;
+  document.getElementById('sheet-title').textContent = 'サプリを編集';
+  document.getElementById('sheet-input').value = s.name;
+  document.getElementById('btn-save').textContent = '変更を保存';
+  document.getElementById('btn-delete').style.display = '';
+  selectTiming(s.timing || 'anytime');
+  openSheet();
+}
+
+function openAdd() {
+  sheetMode = 'add'; editId = null;
+  document.getElementById('sheet-title').textContent = 'サプリを追加';
+  document.getElementById('sheet-input').value = '';
+  document.getElementById('btn-save').textContent = '追加';
+  document.getElementById('btn-delete').style.display = 'none';
+  selectTiming('morning');
+  openSheet();
+  setTimeout(() => document.getElementById('sheet-input').focus(), 150);
+}
+
+function openSheet() {
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('sheet').style.display = '';
+}
+function closeSheet() {
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('sheet-input').blur();
+}
+
+function sheetSave() {
+  const name = document.getElementById('sheet-input').value.trim();
+  if (!name) { showToast('名前を入力してください'); return; }
+  if (sheetMode === 'edit') {
+    const s = suppls.find(x => x.id === editId);
+    if (s) { s.name = name; s.timing = selectedTiming; }
+    showToast('変更しました');
+  } else {
+    suppls.push({id: 's' + Date.now(), name, timing: selectedTiming});
+    showToast('追加しました');
+  }
+  saveSuppls();
+  closeSheet();
+  renderSuppls();
+}
+
+function sheetDelete() {
+  suppls = suppls.filter(x => x.id !== editId);
+  delete state.checks[editId];
+  saveSuppls();
+  closeSheet();
+  renderSuppls();
+  showToast('削除しました');
+}
+
+/* ── Auto Save ── */
+let saveTimer;
+function autoSave() {
+  state.bed  = getTimeValue('bed');
+  state.wake = getTimeValue('wake');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem('cond:' + dkey(cur), JSON.stringify(state));
+      showToast('保存しました ✓');
+      renderWeekly();
+    } catch(e) { showToast('保存に失敗しました'); }
+  }, 300);
+}
+
+function load() {
+  const raw = localStorage.getItem('cond:' + dkey(cur));
+  state = raw ? {...fresh(), ...JSON.parse(raw)} : fresh();
+  setTimeSelects('bed',  state.bed  || '');
+  setTimeSelects('wake', state.wake || '');
+  document.getElementById('meals-num').textContent = state.meals;
+  document.getElementById('sum-meals').textContent = state.meals;
+  document.querySelectorAll('.star').forEach(s => s.classList.toggle('on', +s.dataset.v <= (state.star||0)));
+  EXERCISES.forEach(id => {
+    document.getElementById('cb-'+id)?.classList.toggle('done',  !!state.checks[id]);
+    document.getElementById('row-'+id)?.classList.toggle('done', !!state.checks[id]);
+  });
+  // カーディオ種目復元
+  const sub = document.getElementById('cardio-sub');
+  if (state.checks['cardio']) {
+    sub.classList.add('open');
+    updateCardioUI();
+    document.getElementById('cardio-mins').value = state.cardioMins || '';
+  } else {
+    sub.classList.remove('open');
+  }
+  document.getElementById('memo').value = state.memo || '';
+  renderSuppls();
+  recalc();
+  renderWeekly();
+}
+
+function onCardioMins() {
+  state.cardioMins = document.getElementById('cardio-mins').value;
+  autoSave();
+}
+
+function onMemo() {
+  state.memo = document.getElementById('memo').value;
+  autoSave();
+}
+
+function renderWeekly() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  let sleepTotal = 0, sleepDays = 0;
+  let supplTotal = 0, supplDays = 0;
+  let exerTotal  = 0, exerDays  = 0;
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const raw = localStorage.getItem('cond:' + dkey(d));
+    if (!raw) continue;
+    try {
+      const s = JSON.parse(raw);
+
+      // 熟睡度（0〜5 → 0〜100%）
+      if (s.star) {
+        sleepTotal += s.star / 5 * 100;
+        sleepDays++;
+      }
+
+      // サプリ達成率
+      const supplIds = suppls.map(x => x.id);
+      if (supplIds.length > 0) {
+        const done = supplIds.filter(id => s.checks && s.checks[id]).length;
+        supplTotal += done / supplIds.length * 100;
+        supplDays++;
+      }
+
+      // 運動達成率（1種目以上で100%）
+      const exerDone = EXERCISES.some(id => s.checks && s.checks[id]) ? 100 : 0;
+      exerTotal += exerDone;
+      exerDays++;
+    } catch(e) {}
+  }
+
+  const setBar = (svgId, pctId, total, days) => {
+    const pct  = days > 0 ? Math.round(total / days) : null;
+    const minR = 20, maxR = 48;
+    const r    = pct !== null ? minR + (maxR - minR) * pct / 100 : minR;
+    const el   = document.getElementById(svgId);
+    if (el) el.setAttribute('r', r.toFixed(1));
+    const pctEl = document.getElementById(pctId);
+    if (pctEl) pctEl.textContent = pct !== null ? pct + '%' : '—';
+  };
+  setBar('svg-sleep', 'pct-sleep', sleepTotal, sleepDays);
+  setBar('svg-suppl', 'pct-suppl', supplTotal, supplDays);
+  setBar('svg-exer',  'pct-exer',  exerTotal,  exerDays);
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+const GOODJOB_MSGS = [
+  'Good job! ✨',
+  'Nice! 🌟',
+  'やった！💫',
+  'Keep it up! 🎉',
+  'Perfect! ⭐',
+];
+
+function showGoodJob(targetEl) {
+  if (!targetEl) return;
+  const rect = targetEl.getBoundingClientRect();
+  const msg  = GOODJOB_MSGS[Math.floor(Math.random() * GOODJOB_MSGS.length)];
+  const pop  = document.createElement('div');
+  pop.className   = 'goodjob-pop';
+  pop.textContent = msg;
+  pop.style.left  = (rect.left + rect.width / 2) + 'px';
+  pop.style.top   = (rect.top + window.scrollY - 8) + 'px';
+  document.body.appendChild(pop);
+  pop.addEventListener('animationend', () => pop.remove());
+}
+
+buildTimeOptions();
+document.getElementById('date-label').textContent = formatDate(cur);
+load();
+</script>
+</body>
+</html>
