@@ -1417,8 +1417,10 @@ async function sendToNotion() {
       method: 'POST',
       body: JSON.stringify(data),
     });
+    showToast('クラウドに送信しました ☁️');
   } catch(e) {
     console.error('Notion送信エラー:', e);
+    showToast('送信に失敗しました');
   }
 }
 
