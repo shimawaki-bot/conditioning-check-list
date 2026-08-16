@@ -1398,6 +1398,10 @@ async function sendToNotion() {
   const done    = [...EXERCISES, ...suppls.map(s=>s.id)].filter(k => state.checks[k]).length;
   const total   = EXERCISES.length + suppls.length;
 
+  // チェック済みサプリ名を列挙
+  const checkedSuppls = suppls.filter(s => state.checks[s.id]).map(s => s.name);
+  const supplText = checkedSuppls.length > 0 ? checkedSuppls.join('・') : '—';
+
   const data = {
     '名前':      name,
     '日付':      dkey(cur),
@@ -1406,6 +1410,7 @@ async function sendToNotion() {
     '熟睡度':    state.star ? stars[state.star] : '—',
     '食事回数':  state.meals || 0,
     '達成数':    done + ' / ' + total,
+    'サプリ':    supplText,
     'カーディオ':state.cardioType ? '✓ ' + state.cardioType + (state.cardioMins ? '（' + state.cardioMins + '分）' : '') : '—',
     '筋トレ':    state.checks['strength'] ? '✓' : '—',
     'ストレッチ':state.checks['stretch']  ? '✓' : '—',
