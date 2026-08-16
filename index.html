@@ -71,6 +71,12 @@ html, body {
   padding: 3px 10px;
   border: 1px solid var(--border);
 }
+.header-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
 .date-nav {
   display: flex;
   align-items: center;
@@ -607,12 +613,97 @@ html, body {
 </style>
 </head>
 <body>
+
+<!-- 名前入力画面 -->
+<div id="name-screen" style="display:none">
+  <div class="name-wrap">
+    <div class="name-logo">CHECK LIST</div>
+    <div class="name-title">はじめに名前を入力してください</div>
+    <input class="name-input" id="name-input" type="text" placeholder="例：田中 太郎" maxlength="20">
+    <button class="name-btn" onclick="submitName()">はじめる</button>
+  </div>
+</div>
+
+<style>
+#name-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.name-wrap {
+  width: 100%;
+  max-width: 340px;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.name-logo {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+.name-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: center;
+  line-height: 1.5;
+}
+.name-input {
+  width: 100%;
+  padding: 14px 16px;
+  font-size: 18px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 12px;
+  outline: none;
+  text-align: center;
+}
+.name-input:focus { border-color: var(--accent); }
+.name-btn {
+  width: 100%;
+  padding: 15px;
+  border-radius: 14px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+.name-btn:active { opacity: 0.82; }
+.name-change {
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-decoration: underline;
+  background: none;
+  border: none;
+  font-family: inherit;
+  padding: 0;
+}
+</style>
 <div id="app">
 
   <div class="header">
     <div class="header-top">
       <span class="app-name">Check List</span>
       <span class="ring-badge" id="ring-badge">0 / 9</span>
+    </div>
+    <div class="header-name-row">
+      <span id="header-name" style="font-size:13px;color:var(--text-sub);"></span>
+      <button class="name-change" onclick="changeName()">変更</button>
     </div>
     <div class="date-nav">
       <button class="date-btn" onclick="shiftDay(-1)">‹</button>
@@ -1156,6 +1247,7 @@ function autoSave() {
       localStorage.setItem('cond:' + dkey(cur), JSON.stringify(state));
       showToast('保存しました ✓');
       renderWeekly();
+      sendToNotion();
     } catch(e) { showToast('保存に失敗しました'); }
   }, 300);
 }
@@ -1274,9 +1366,88 @@ function showGoodJob(targetEl) {
   pop.addEventListener('animationend', () => pop.remove());
 }
 
+// ─── Notion設定 ───
+const NOTION_TOKEN = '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';
+const NOTION_DB_ID = '3be92bc454fc80389b37f998f86b1136';
+
+// ─── 名前管理 ───
+function getUserName() {
+  return localStorage.getItem('userName') || '';
+}
+
+function submitName() {
+  const name = document.getElementById('name-input').value.trim();
+  if (!name) { alert('名前を入力してください'); return; }
+  localStorage.setItem('userName', name);
+  document.getElementById('name-screen').style.display = 'none';
+  document.getElementById('header-name').textContent = name + ' さん';
+  initApp();
+}
+
+function changeName() {
+  document.getElementById('name-input').value = getUserName();
+  document.getElementById('name-screen').style.display = 'flex';
+}
+
+// ─── Notion送信 ───
+async function sendToNotion() {
+  const name = getUserName();
+  if (!name) return;
+  const bedVal  = getTimeValue('bed');
+  const wakeVal = getTimeValue('wake');
+  const stars   = ['','★','★★','★★★','★★★★','★★★★★'];
+  const done    = [...EXERCISES, ...suppls.map(s=>s.id)].filter(k => state.checks[k]).length;
+  const total   = EXERCISES.length + suppls.length;
+
+  const props = {
+    '名前':      { title: [{ text: { content: name } }] },
+    '日付':      { date: { start: dkey(cur) } },
+    '就寝':      { rich_text: [{ text: { content: bedVal  || '—' } }] },
+    '起床':      { rich_text: [{ text: { content: wakeVal || '—' } }] },
+    '熟睡度':    { rich_text: [{ text: { content: state.star ? stars[state.star] : '—' } }] },
+    '食事回数':  { number: state.meals || 0 },
+    '達成数':    { rich_text: [{ text: { content: done + ' / ' + total } }] },
+    'カーディオ':{ rich_text: [{ text: { content: state.cardioType ? '✓ ' + state.cardioType + (state.cardioMins ? '（' + state.cardioMins + '分）' : '') : '—' } }] },
+    '筋トレ':    { rich_text: [{ text: { content: state.checks['strength'] ? '✓' : '—' } }] },
+    'ストレッチ':{ rich_text: [{ text: { content: state.checks['stretch']  ? '✓' : '—' } }] },
+    'メモ':      { rich_text: [{ text: { content: state.memo || '' } }] },
+  };
+
+  try {
+    await fetch('https://api.notion.com/v1/pages', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + NOTION_TOKEN,
+        'Content-Type': 'application/json',
+        'Notion-Version': '2022-06-28',
+      },
+      body: JSON.stringify({
+        parent: { database_id: NOTION_DB_ID },
+        properties: props,
+      }),
+    });
+  } catch(e) {
+    console.error('Notion送信エラー:', e);
+  }
+}
+
 buildTimeOptions();
 document.getElementById('date-label').textContent = formatDate(cur);
-load();
+
+function initApp() {
+  buildTimeOptions();
+  document.getElementById('date-label').textContent = formatDate(cur);
+  load();
+}
+
+// 起動時：名前があればそのままアプリ表示、なければ名前入力画面
+const savedName = getUserName();
+if (savedName) {
+  document.getElementById('header-name').textContent = savedName + ' さん';
+  initApp();
+} else {
+  document.getElementById('name-screen').style.display = 'flex';
+}
 </script>
 </body>
 </html>
