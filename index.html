@@ -556,6 +556,7 @@ html, body {
 }
 .sheet-overlay.open { display: block; }
 .sheet {
+  display: none;
   position: fixed;
   bottom: 0;
   left: 50%;
@@ -569,6 +570,7 @@ html, body {
   z-index: 201;
   touch-action: auto;
 }
+.sheet.open { display: block; }
 .sheet-handle {
   width: 36px; height: 4px;
   background: var(--border-strong);
@@ -872,7 +874,7 @@ html, body {
 
 <!-- Action Sheet -->
 <div class="sheet-overlay" id="overlay" onclick="closeSheet()"></div>
-<div class="sheet" id="sheet" style="display:none">
+<div class="sheet" id="sheet">
   <div class="sheet-handle"></div>
   <div class="sheet-title" id="sheet-title"></div>
   <input class="sheet-input" id="sheet-input" type="text" placeholder="サプリ名">
@@ -1207,15 +1209,20 @@ function openAdd() {
 
 function openSheet() {
   document.getElementById('overlay').classList.add('open');
-  document.getElementById('sheet').style.display = '';
+  document.getElementById('sheet').classList.add('open');
 }
 function closeSheet() {
   document.getElementById('overlay').classList.remove('open');
-  document.getElementById('sheet').style.display = 'none';
+  document.getElementById('sheet').classList.remove('open');
   document.getElementById('sheet-input').blur();
 }
 
-function sheetSave() {
+let _sheetBusy = false;
+function sheetSave(e) {
+  if (e) e.preventDefault();
+  if (_sheetBusy) return;
+  _sheetBusy = true;
+  setTimeout(() => { _sheetBusy = false; }, 600);
   const name = document.getElementById('sheet-input').value.trim();
   if (!name) { showToast('名前を入力してください'); return; }
   if (sheetMode === 'edit') {
@@ -1231,7 +1238,11 @@ function sheetSave() {
   renderSuppls();
 }
 
-function sheetDelete() {
+function sheetDelete(e) {
+  if (e) e.preventDefault();
+  if (_sheetBusy) return;
+  _sheetBusy = true;
+  setTimeout(() => { _sheetBusy = false; }, 600);
   suppls = suppls.filter(x => x.id !== editId);
   delete state.checks[editId];
   saveSuppls();
