@@ -318,6 +318,7 @@ html, body {
   line-height: 1.6;
 }
 .memo-area::placeholder { color: var(--text-muted); }
+
 .meals-row {
   display: flex;
   align-items: center;
@@ -867,6 +868,7 @@ html, body {
       </div>
     </div>
 
+
   </div>
 
 
@@ -1003,12 +1005,12 @@ function getTimeValue(prefix) {
   return h + ':' + m;
 }
 const DEFAULT_SUPPLS = [
-  {id:'s1', name:'ビタミンC',       timing:'morning'},
-  {id:'s2', name:'鉄',              timing:'morning'},
-  {id:'s6', name:'EAA（必須アミノ酸）', timing:'morning'},
+  {id:'s1', name:'EAA',            timing:'morning'},
+  {id:'s2', name:'鉄',             timing:'meal'},
+  {id:'s3', name:'ビタミンC',      timing:'anytime'},
   {id:'s4', name:'オリゴ糖パウダー', timing:'anytime'},
-  {id:'s5', name:'L-グルタミン',    timing:'anytime'},
-  {id:'s3', name:'乳酸菌',          timing:'anytime'},
+  {id:'s5', name:'L-グルタミン',   timing:'anytime'},
+  {id:'s6', name:'乳酸菌',         timing:'anytime'},
 ];
 
 function loadSuppls() {
@@ -1262,9 +1264,46 @@ function autoSave() {
       localStorage.setItem('cond:' + dkey(cur), JSON.stringify(state));
       showToast('保存しました ✓');
       renderWeekly();
-      sendToNotion();
+      scheduleNotionSync();
     } catch(e) { showToast('保存に失敗しました'); }
   }, 300);
+}
+
+/* ── Notion自動同期（1日1エントリ・差分上書き） ── */
+let notionSyncTimer;
+function scheduleNotionSync() {
+  // 操作が落ち着いてから5秒後に送信（連続入力中は送らない）
+  clearTimeout(notionSyncTimer);
+  notionSyncTimer = setTimeout(() => {
+    syncToNotion();
+  }, 5000);
+}
+
+async function syncToNotion() {
+  const dateKey = dkey(cur);
+  const lastKey = 'notion_last:' + dateKey;
+  const lastPayloadKey = 'notion_payload:' + dateKey;
+
+  const currentPayload = JSON.stringify(buildNotionPayload());
+
+  // 前回送信内容と同じなら送らない
+  const lastPayload = localStorage.getItem(lastPayloadKey);
+  if (lastPayload === currentPayload) return;
+
+  try {
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      body: currentPayload,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (json.status === 'ok') {
+      localStorage.setItem(lastPayloadKey, currentPayload);
+      localStorage.setItem(lastKey, Date.now().toString());
+    }
+  } catch(e) {
+    // サイレント失敗（ユーザーへの通知なし）
+    console.error('Notion sync error:', e);
+  }
 }
 
 function load() {
@@ -1404,20 +1443,16 @@ function changeName() {
 }
 
 // ─── Notion送信（GAS経由） ───
-async function sendToNotion() {
+function buildNotionPayload() {
   const name = getUserName();
-  if (!name) return;
   const bedVal  = getTimeValue('bed');
   const wakeVal = getTimeValue('wake');
   const stars   = ['','★','★★','★★★','★★★★','★★★★★'];
   const done    = [...EXERCISES, ...suppls.map(s=>s.id)].filter(k => state.checks[k]).length;
   const total   = EXERCISES.length + suppls.length;
-
-  // チェック済みサプリ名を列挙
   const checkedSuppls = suppls.filter(s => state.checks[s.id]).map(s => s.name);
   const supplText = checkedSuppls.length > 0 ? checkedSuppls.join('・') : '—';
-
-  const data = {
+  return {
     '名前':      name,
     '日付':      dkey(cur),
     '就寝':      bedVal  || '—',
@@ -1431,18 +1466,9 @@ async function sendToNotion() {
     'ストレッチ':state.checks['stretch']  ? '✓' : '—',
     'メモ':      state.memo || '',
   };
-
-  try {
-    await fetch(GAS_URL, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-    showToast('クラウドに送信しました ☁️');
-  } catch(e) {
-    console.error('Notion送信エラー:', e);
-    showToast('送信に失敗しました');
-  }
 }
+
+
 
 buildTimeOptions();
 document.getElementById('date-label').textContent = formatDate(cur);
